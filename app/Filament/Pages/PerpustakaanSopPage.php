@@ -3,9 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Models\ActivityLog;
+use App\Models\BerkasRuangan;
 use App\Models\DokumenRs;
 use App\Models\DokumenRsBaca;
+use App\Models\JenisBerkasRuangan;
 use App\Models\KategoriDokumen;
+use App\Models\Unit;
 use App\Models\User;
 use App\Support\DocumentPreview;
 use Filament\Actions\Action;
@@ -17,18 +20,40 @@ class PerpustakaanSopPage extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-book-open';
     protected static ?string $navigationGroup = 'Ruang Saya';
-    protected static ?string $navigationLabel = 'Perpustakaan SOP & Regulasi';
-    protected static ?string $title = 'Bank Dokumen SOP, SK & Pedoman RS';
+    protected static ?string $navigationLabel = 'SOP & Berkas Ruangan';
+    protected static ?string $title = 'SOP, SK & Berkas Ruangan';
     protected static ?string $slug = 'perpustakaan-sop';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     protected static string $view = 'filament.pages.perpustakaan-sop';
 
+    public string $bagianTab = 'sop';
     public string $cakupanTab = 'semua_tampil';
     public string $cari = '';
     public string $kategoriId = '';
     public string $pokja = '';
     public string $statusBaca = '';
+
+    public string $cariRuangan = '';
+    public string $jenisRuanganId = '';
+    public string $selectedUnitId = '';
+
+    public function mount(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        if ($user->unit_id) {
+            $this->selectedUnitId = (string) $user->unit_id;
+        } elseif ($user->canVerifyBerkasRuangan()) {
+            $firstUnit = Unit::query()->orderBy('nama')->first();
+            $this->selectedUnitId = $firstUnit ? (string) $firstUnit->id : '';
+        } elseif ($user->isPengawasBidang()) {
+            $unitIds = $user->unitIdsDalamCakupan() ?? [];
+            if ($unitIds !== []) {
+                $this->selectedUnitId = (string) $unitIds[0];
+            }
+        }
+    }
 
     public function previewSopAction(): Action
     {
@@ -61,6 +86,56 @@ class PerpustakaanSopPage extends Page
                     subjudul: $dok->nomor_dokumen . ' (' . ($dok->versiAktif?->nomor_versi ?: 'v1.0') . ') | Unit: ' . ($dok->unitPemilik?->nama ?: 'Rumah Sakit'),
                     namaFile: basename((string) $dok->versiAktif?->file_path),
                     filePath: $dok->versiAktif?->file_path,
+                );
+            });
+    }
+
+    public function previewBerkasRuanganAction(): Action
+    {
+        return Action::make('previewBerkasRuangan')
+            ->label('Lihat PDF')
+            ->size('sm')
+            ->color('primary')
+            ->modalWidth('7xl')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Tutup')
+            ->modalHeading(function (array $arguments): string {
+                $berkas = isset($arguments['berkasId'])
+                    ? BerkasRuangan::with('jenisBerkasRuangan')->find((int) $arguments['berkasId'])
+                    : null;
+
+                if (! $berkas) {
+                    return 'Pratinjau Berkas Ruangan';
+                }
+
+                return $berkas->judul_dokumen ?: ($berkas->jenisBerkasRuangan?->nama ?: 'Berkas Ruangan');
+            })
+            ->modalContent(function (array $arguments) {
+                $id = (int) ($arguments['berkasId'] ?? 0);
+                if (! $id) {
+                    return null;
+                }
+
+                /** @var User $user */
+                $user = Auth::user();
+                $berkas = BerkasRuangan::with(['jenisBerkasRuangan', 'unit'])->findOrFail($id);
+
+                $boleh = $user->canVerifyBerkasRuangan()
+                    || ($user->unit_id && $user->unit_id === $berkas->unit_id)
+                    || ($user->isPengawasBidang() && in_array($berkas->unit_id, $user->unitIdsDalamCakupan() ?? [], true));
+                abort_unless($boleh, 403);
+
+                $judul = $berkas->judul_dokumen ?: ($berkas->jenisBerkasRuangan?->nama ?: 'Berkas Ruangan');
+                $subjudul = 'Unit: ' . ($berkas->unit?->nama ?: '-')
+                    . ($berkas->nomor_dokumen ? ' | No: ' . $berkas->nomor_dokumen : '')
+                    . ' | Status: ' . $berkas->labelStatusEfektif();
+
+                return DocumentPreview::view(
+                    url: route('file.berkas-ruangan', $berkas->id),
+                    judul: $judul,
+                    subjudul: $subjudul,
+                    namaFile: $berkas->nama_file_asli ?: basename((string) $berkas->file_path),
+                    filePath: $berkas->file_path,
                 );
             });
     }
@@ -104,11 +179,39 @@ class PerpustakaanSopPage extends Page
         $this->statusBaca = '';
     }
 
+    public function resetFilterRuangan(): void
+    {
+        $this->cariRuangan = '';
+        $this->jenisRuanganId = '';
+    }
+
+    protected function resolveUnitRuangan(User $user): ?Unit
+    {
+        if ($user->canVerifyBerkasRuangan()) {
+            $id = $this->selectedUnitId !== '' ? (int) $this->selectedUnitId : $user->unit_id;
+
+            return $id ? Unit::find($id) : Unit::query()->orderBy('nama')->first();
+        }
+
+        if ($user->isPengawasBidang()) {
+            $unitIds = $user->unitIdsDalamCakupan() ?? [];
+            $id = $this->selectedUnitId !== '' ? (int) $this->selectedUnitId : $user->unit_id;
+            if ($id && in_array($id, $unitIds, true)) {
+                return Unit::find($id);
+            }
+
+            return $unitIds !== [] ? Unit::find($unitIds[0]) : null;
+        }
+
+        return $user->unit_id ? Unit::find($user->unit_id) : null;
+    }
+
     public function getViewData(): array
     {
         /** @var User $user */
         $user = Auth::user()->loadMissing('unit');
 
+        // 1. Data SOP & Regulasi RS
         $semuaDokumen = DokumenRs::query()
             ->with(['kategoriDokumen', 'unitPemilik', 'versiAktif', 'unitAkses'])
             ->where('status', DokumenRs::STATUS_BERLAKU)
@@ -128,6 +231,7 @@ class PerpustakaanSopPage extends Page
             if ($d->cakupan_akses === DokumenRs::CAKUPAN_UNIT) {
                 return true;
             }
+
             return $user->unit_id && $d->unit_pemilik_id === $user->unit_id;
         })->count();
 
@@ -171,8 +275,51 @@ class PerpustakaanSopPage extends Page
             if ($this->statusBaca === 'belum' && $sudahBaca) {
                 return false;
             }
+
             return true;
         });
+
+        // 2. Data SK & Berkas Ruangan untuk Unit Aktif
+        $unitAktif = $this->resolveUnitRuangan($user);
+        $unitsPilihan = collect();
+        if ($user->canVerifyBerkasRuangan()) {
+            $unitsPilihan = Unit::query()->orderBy('nama')->get();
+        } elseif ($user->isPengawasBidang()) {
+            $unitIds = $user->unitIdsDalamCakupan() ?? [];
+            $unitsPilihan = $unitIds !== [] ? Unit::query()->whereIn('id', $unitIds)->orderBy('nama')->get() : collect();
+        }
+
+        $semuaBerkasRuangan = $unitAktif
+            ? BerkasRuangan::query()
+                ->with(['jenisBerkasRuangan', 'unit', 'uploader'])
+                ->where('unit_id', $unitAktif->id)
+                ->whereNotNull('file_path')
+                ->where('status_verifikasi', '!=', BerkasRuangan::STATUS_DITOLAK)
+                ->orderByDesc('updated_at')
+                ->get()
+            : collect();
+
+        $cariRuanganLower = mb_strtolower(trim($this->cariRuangan));
+        $berkasRuanganFiltered = $semuaBerkasRuangan->filter(function (BerkasRuangan $b) use ($cariRuanganLower) {
+            if ($this->jenisRuanganId !== '' && (string) $b->jenis_berkas_ruangan_id !== $this->jenisRuanganId) {
+                return false;
+            }
+            if ($cariRuanganLower !== '') {
+                $haystack = mb_strtolower(
+                    ($b->judul_dokumen ?? '') . ' ' .
+                    ($b->nomor_dokumen ?? '') . ' ' .
+                    ($b->nama_file_asli ?? '') . ' ' .
+                    ($b->jenisBerkasRuangan?->nama ?? '')
+                );
+                if (! str_contains($haystack, $cariRuanganLower)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        $bisaUploadRuangan = $unitAktif ? $user->canUploadBerkasRuangan($unitAktif->id) : false;
 
         return [
             'dokumens' => $filtered,
@@ -184,6 +331,13 @@ class PerpustakaanSopPage extends Page
             'totalUmum' => $totalUmum,
             'totalRuangan' => $totalRuangan,
             'totalSudahBaca' => $semuaDokumen->filter(fn (DokumenRs $d) => $bacaMap->has($d->versi_aktif_id))->count(),
+            'unitAktif' => $unitAktif,
+            'unitsPilihan' => $unitsPilihan,
+            'berkasRuangans' => $berkasRuanganFiltered,
+            'totalBerkasRuangan' => $semuaBerkasRuangan->count(),
+            'jenisBerkasRuangans' => JenisBerkasRuangan::query()->orderBy('urutan')->orderBy('nama')->get(),
+            'bisaUploadRuangan' => $bisaUploadRuangan,
+            'urlKelolaRuangan' => BerkasRuanganSayaPage::getUrl(),
         ];
     }
 }

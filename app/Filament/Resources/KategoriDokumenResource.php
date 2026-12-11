@@ -16,12 +16,12 @@ class KategoriDokumenResource extends Resource
 {
     protected static ?string $model = KategoriDokumen::class;
     protected static ?string $navigationIcon = 'heroicon-o-tag';
-    protected static ?string $navigationGroup = 'Bank Dokumen & SOP';
+    protected static ?string $navigationGroup = 'SOP & Berkas Ruangan';
     protected static ?string $navigationLabel = 'Kategori Dokumen';
     protected static ?string $modelLabel = 'Kategori Dokumen';
     protected static ?string $pluralModelLabel = 'Kategori Dokumen RS';
     protected static ?string $slug = 'kategori-dokumens';
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 5;
 
     public static function canAccess(): bool
     {

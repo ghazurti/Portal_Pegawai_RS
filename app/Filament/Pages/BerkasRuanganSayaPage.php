@@ -26,6 +26,7 @@ class BerkasRuanganSayaPage extends Page
     protected static ?string $title = 'Kelengkapan Berkas Ruangan / Unit';
     protected static ?string $slug = 'berkas-ruangan-saya';
     protected static ?int $navigationSort = 2;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string $view = 'filament.pages.berkas-ruangan-saya';
 

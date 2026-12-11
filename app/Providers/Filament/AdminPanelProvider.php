@@ -35,8 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Ruang Saya',
                 'Kepegawaian (KPS)',
-                'Kelengkapan Ruangan',
-                'Bank Dokumen & SOP',
+                'SOP & Berkas Ruangan',
                 'Administrasi',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

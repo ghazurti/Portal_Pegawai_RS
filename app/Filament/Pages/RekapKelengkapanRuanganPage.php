@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\Auth;
 class RekapKelengkapanRuanganPage extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-presentation-chart-line';
-    protected static ?string $navigationGroup = 'Kelengkapan Ruangan';
+    protected static ?string $navigationGroup = 'SOP & Berkas Ruangan';
     protected static ?string $navigationLabel = 'Rekap Kelengkapan Ruangan';
     protected static ?string $title = 'Rekap Kelengkapan Berkas per Ruangan / Unit';
     protected static ?string $slug = 'rekap-kelengkapan-ruangan';
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static string $view = 'filament.pages.rekap-kelengkapan-ruangan';
 

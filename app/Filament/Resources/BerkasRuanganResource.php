@@ -20,12 +20,12 @@ class BerkasRuanganResource extends Resource
 {
     protected static ?string $model = BerkasRuangan::class;
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
-    protected static ?string $navigationGroup = 'Kelengkapan Ruangan';
+    protected static ?string $navigationGroup = 'SOP & Berkas Ruangan';
     protected static ?string $navigationLabel = 'Verifikasi Berkas Ruangan';
     protected static ?string $modelLabel = 'Berkas Ruangan';
     protected static ?string $pluralModelLabel = 'Verifikasi Berkas Ruangan';
     protected static ?string $slug = 'berkas-ruangans';
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     public static function canAccess(): bool
     {

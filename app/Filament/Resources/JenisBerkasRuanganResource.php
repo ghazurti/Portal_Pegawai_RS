@@ -16,12 +16,12 @@ class JenisBerkasRuanganResource extends Resource
 {
     protected static ?string $model = JenisBerkasRuangan::class;
     protected static ?string $navigationIcon = 'heroicon-o-folder-plus';
-    protected static ?string $navigationGroup = 'Kelengkapan Ruangan';
+    protected static ?string $navigationGroup = 'SOP & Berkas Ruangan';
     protected static ?string $navigationLabel = 'Master Berkas Ruangan';
     protected static ?string $modelLabel = 'Jenis Berkas Ruangan';
     protected static ?string $pluralModelLabel = 'Master Jenis Berkas Ruangan';
     protected static ?string $slug = 'jenis-berkas-ruangans';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     public static function canAccess(): bool
     {

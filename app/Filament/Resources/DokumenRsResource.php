@@ -23,7 +23,7 @@ class DokumenRsResource extends Resource
 {
     protected static ?string $model = DokumenRs::class;
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
-    protected static ?string $navigationGroup = 'Bank Dokumen & SOP';
+    protected static ?string $navigationGroup = 'SOP & Berkas Ruangan';
     protected static ?string $navigationLabel = 'Kelola SOP / SK / Pedoman';
     protected static ?string $modelLabel = 'Dokumen RS';
     protected static ?string $pluralModelLabel = 'Dokumen SOP, SK & Pedoman RS';
