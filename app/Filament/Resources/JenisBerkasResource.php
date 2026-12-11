@@ -57,6 +57,10 @@ class JenisBerkasResource extends Resource
             Forms\Components\Toggle::make('boleh_banyak')
                 ->label('Boleh banyak berkas (multi-upload)')
                 ->helperText('Aktifkan untuk berkas seperti sertifikat pelatihan, SK tambahan, dll.'),
+            Forms\Components\Toggle::make('perlu_verifikasi')
+                ->label('Perlu Verifikasi SDM')
+                ->default(true)
+                ->helperText('Nonaktifkan untuk berkas data pribadi (mis. Pas Foto, KTP, KK, NPWP) agar langsung diterima tanpa antrean verifikasi.'),
             Forms\Components\Toggle::make('aktif')
                 ->label('Aktif')
                 ->default(true),
@@ -102,6 +106,7 @@ class JenisBerkasResource extends Resource
                     ->placeholder('Semua Status'),
                 Tables\Columns\IconColumn::make('memiliki_masa_berlaku')->label('Masa Berlaku')->boolean(),
                 Tables\Columns\IconColumn::make('boleh_banyak')->label('Multi')->boolean(),
+                Tables\Columns\IconColumn::make('perlu_verifikasi')->label('Verifikasi')->boolean(),
                 Tables\Columns\IconColumn::make('aktif')->label('Aktif')->boolean(),
             ])
             ->actions([

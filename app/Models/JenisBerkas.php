@@ -17,6 +17,7 @@ class JenisBerkas extends Model
         'status_kepegawaian_wajib',
         'memiliki_masa_berlaku',
         'boleh_banyak',
+        'perlu_verifikasi',
         'hari_pengingat',
         'urutan',
         'aktif',
@@ -30,6 +31,7 @@ class JenisBerkas extends Model
             'status_kepegawaian_wajib' => 'array',
             'memiliki_masa_berlaku' => 'boolean',
             'boleh_banyak' => 'boolean',
+            'perlu_verifikasi' => 'boolean',
             'aktif' => 'boolean',
         ];
     }

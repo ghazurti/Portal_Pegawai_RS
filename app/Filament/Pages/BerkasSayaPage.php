@@ -360,6 +360,8 @@ class BerkasSayaPage extends Page
             Storage::disk('berkas_privat')->delete($existing->file_path);
         }
 
+        $perluVerifikasi = (bool) ($jb->perlu_verifikasi ?? true);
+
         $payload = [
             'user_id' => $user->id,
             'jenis_berkas_id' => $jb->id,
@@ -369,10 +371,10 @@ class BerkasSayaPage extends Page
             'nama_file_asli' => $namaAsli ?: basename((string) $filePathSimpan),
             'tgl_terbit' => $data['tgl_terbit'] ?? null,
             'tgl_berakhir' => $jb->memiliki_masa_berlaku ? ($data['tgl_berakhir'] ?? null) : null,
-            'status_verifikasi' => BerkasPegawai::STATUS_MENUNGGU,
+            'status_verifikasi' => $perluVerifikasi ? BerkasPegawai::STATUS_MENUNGGU : BerkasPegawai::STATUS_DISETUJUI,
             'catatan_verifikator' => null,
             'verified_by' => null,
-            'verified_at' => null,
+            'verified_at' => $perluVerifikasi ? null : now(),
         ];
 
         if ($existing) {
@@ -387,7 +389,7 @@ class BerkasSayaPage extends Page
 
         Notification::make()
             ->title($judulLog . ' berhasil disimpan')
-            ->body('Status saat ini: Menunggu Verifikasi SDM.')
+            ->body($perluVerifikasi ? 'Status saat ini: Menunggu Verifikasi SDM.' : 'Berkas langsung diterima (tidak perlu verifikasi SDM).')
             ->success()
             ->send();
     }
